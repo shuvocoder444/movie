@@ -1,0 +1,223 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="breadcrumb mb-24">
+    <ul class="flex-align gap-4">
+        <li><a href="{% url 'user_dashboard' %}" class="text-gray-200 fw-normal text-15 hover-text-main-600">Dashboard</a></li>
+        <li><span class="text-gray-500 fw-normal d-flex"><i class="ph ph-caret-right"></i></span></li>
+        <li><span class="text-main-600 fw-normal text-15">Admin Dashboard</span></li>
+    </ul>
+</div>
+
+<!-- Widgets Start -->
+<div class="row gy-4 mb-24">
+    <div class="col-xxl-3 col-sm-6">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="mb-2">{{ total_users }}</h4>
+                <span class="text-gray-600">Registered Users</span>
+                <div class="flex-between gap-8 mt-16">
+                    <span class="flex-shrink-0 w-48 h-48 flex-center rounded-circle bg-main-600 text-white text-2xl"><i class="ph-fill ph-users-three"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xxl-3 col-sm-6">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="mb-2">{{ total_movies }}</h4>
+                <span class="text-gray-600">Total Videos</span>
+                <div class="flex-between gap-8 mt-16">
+                    <span class="flex-shrink-0 w-48 h-48 flex-center rounded-circle bg-success-600 text-white text-2xl"><i class="ph-fill ph-video-camera"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xxl-3 col-sm-6">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="mb-2">{{ b2_movies }}</h4>
+                <span class="text-gray-600">Videos on Backblaze B2</span>
+                <div class="flex-between gap-8 mt-16">
+                    <span class="flex-shrink-0 w-48 h-48 flex-center rounded-circle bg-info-600 text-white text-2xl"><i class="ph-fill ph-cloud-check"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xxl-3 col-sm-6">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="mb-2">{{ total_views }}</h4>
+                <span class="text-gray-600">Total Views</span>
+                <div class="flex-between gap-8 mt-16">
+                    <span class="flex-shrink-0 w-48 h-48 flex-center rounded-circle bg-warning-600 text-white text-2xl"><i class="ph-fill ph-eye"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Widgets End -->
+
+<div class="row gy-4">
+    <!-- Recent Videos Start -->
+    <div class="col-xl-8">
+        <div class="card overflow-hidden">
+            <div class="card-header border-bottom border-gray-100 flex-between flex-wrap gap-8">
+                <div>
+                    <h5 class="mb-0">Recent Videos</h5>
+                    <p class="text-gray-500 text-13 mb-0">{{ approved_movies }} approved &middot; {{ pending_movies }} pending &middot; {{ total_categories }} categories</p>
+                </div>
+                <a href="{% url 'admin:movies_movie_changelist' %}" class="btn btn-outline-main rounded-pill py-6 px-16 text-sm">Manage All</a>
+            </div>
+            <div class="card-body p-0 overflow-x-auto">
+                {% if recent_movies %}
+                <table class="table table-striped mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th class="h6 text-gray-300">Video</th>
+                            <th class="h6 text-gray-300">Owner</th>
+                            <th class="h6 text-gray-300">Status</th>
+                            <th class="h6 text-gray-300">Views</th>
+                            <th class="h6 text-gray-300">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for movie in recent_movies %}
+                        <tr>
+                            <td>
+                                <div class="flex-align gap-10">
+                                    <img src="{{ movie.get_thumbnail_url }}" alt="{{ movie.title }}" class="w-56 h-36 rounded-8 object-fit-cover flex-shrink-0" onerror="this.style.visibility='hidden'">
+                                    <div>
+                                        <a href="{{ movie.get_absolute_url }}" class="h6 mb-0 fw-medium text-gray-300 hover-text-main-600 d-block" style="max-width: 220px;">{{ movie.title|truncatechars:42 }}</a>
+                                        <span class="text-13 text-gray-500">
+                                            {% if movie.has_b2_video %}<i class="ph ph-cloud-check text-info-600"></i> B2{% else %}Local{% endif %}
+                                            {% if movie.is_featured %} &middot; <span class="text-warning-600"><i class="ph-fill ph-star"></i> Featured</span>{% endif %}
+                                        </span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="text-15 text-gray-600">{% if movie.owner %}{{ movie.owner.display_name|truncatechars:18 }}{% else %}—{% endif %}</span>
+                            </td>
+                            <td>
+                                {% if movie.status == "approved" %}
+                                <span class="text-13 py-2 px-8 bg-success-50 text-success-600 d-inline-flex align-items-center gap-6 rounded-pill">
+                                    <span class="w-6 h-6 bg-success-600 rounded-circle flex-shrink-0"></span> Approved
+                                </span>
+                                {% elif movie.status == "pending" %}
+                                <span class="text-13 py-2 px-8 bg-warning-50 text-warning-600 d-inline-flex align-items-center gap-6 rounded-pill">
+                                    <span class="w-6 h-6 bg-warning-600 rounded-circle flex-shrink-0"></span> Pending
+                                </span>
+                                {% else %}
+                                <span class="text-13 py-2 px-8 bg-gray-50 text-gray-600 d-inline-flex rounded-pill">{{ movie.status|default:"—"|capfirst }}</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="h6 mb-0 fw-medium text-gray-300">{{ movie.views }}</span></td>
+                            <td>
+                                <div class="flex-align gap-6 flex-wrap">
+                                    {% if movie.status != "approved" %}
+                                    <form method="post" action="{% url 'admin_video_action' movie.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="approve">
+                                        <button type="submit" class="bg-success-50 text-success-600 py-2 px-10 rounded-pill hover-bg-success-600 hover-text-white text-13 border-0">Approve</button>
+                                    </form>
+                                    {% else %}
+                                    <form method="post" action="{% url 'admin_video_action' movie.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="pending">
+                                        <button type="submit" class="bg-warning-50 text-warning-600 py-2 px-10 rounded-pill hover-bg-warning-600 hover-text-white text-13 border-0">Unapprove</button>
+                                    </form>
+                                    {% endif %}
+                                    <form method="post" action="{% url 'admin_video_action' movie.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="feature">
+                                        <button type="submit" class="bg-main-50 text-main-600 py-2 px-10 rounded-pill hover-bg-main-600 hover-text-white text-13 border-0">{% if movie.is_featured %}Unfeature{% else %}Feature{% endif %}</button>
+                                    </form>
+                                    <form method="post" action="{% url 'admin_video_action' movie.id %}" class="d-inline" onsubmit="return confirm('Delete this video permanently? This also removes it from Backblaze B2.');">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="delete">
+                                        <button type="submit" class="bg-danger-50 text-danger-600 py-2 px-10 rounded-pill hover-bg-danger-600 hover-text-white text-13 border-0">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="p-24 text-gray-500 mb-0">No videos found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <!-- Recent Videos End -->
+
+    <!-- Recent Users Start -->
+    <div class="col-xl-4">
+        <div class="card overflow-hidden mb-24">
+            <div class="card-header border-bottom border-gray-100 flex-between flex-wrap gap-8">
+                <h5 class="mb-0">Recent Users</h5>
+                <a href="{% url 'admin:auth_user_changelist' %}" class="text-main-600 text-13 fw-medium">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-unstyled mb-0">
+                    {% for u in recent_users %}
+                    <li class="px-20 py-12 border-bottom border-gray-100 flex-between gap-8">
+                        <div class="overflow-hidden">
+                            <span class="text-15 fw-medium text-gray-300 d-block text-truncate">{{ u.first_name|default:u.username }}</span>
+                            <span class="text-13 text-gray-500 d-block text-truncate">{{ u.email|default:u.username }}</span>
+                        </div>
+                        <div class="flex-align gap-6 flex-shrink-0">
+                            {% if u.is_superuser %}
+                            <span class="text-12 py-2 px-8 bg-danger-50 text-danger-600 rounded-pill">Super</span>
+                            {% elif u.is_staff %}
+                            <span class="text-12 py-2 px-8 bg-warning-50 text-warning-600 rounded-pill">Staff</span>
+                            {% endif %}
+                            {% if not u.is_active %}
+                            <span class="text-12 py-2 px-8 bg-gray-50 text-gray-600 rounded-pill">Inactive</span>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% empty %}
+                    <li class="p-20 text-gray-500">No users found.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header border-bottom border-gray-100">
+                <h5 class="mb-0">Top Videos</h5>
+            </div>
+            <div class="card-body">
+                {% if top_movies %}
+                <div class="d-flex flex-column gap-16">
+                    {% for movie in top_movies %}
+                    <div class="flex-between gap-8">
+                        <a href="{{ movie.get_absolute_url }}" class="text-15 fw-medium text-gray-300 hover-text-main-600 text-truncate">{{ forloop.counter }}. {{ movie.title }}</a>
+                        <span class="text-13 text-gray-500 flex-shrink-0"><i class="ph ph-eye me-1"></i>{{ movie.formatted_views }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-gray-500 mb-0">No videos found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <!-- Recent Users End -->
+</div>
+
+<div class="card mt-24">
+    <div class="card-body">
+        <div class="flex-align flex-wrap gap-12">
+            <a href="{% url 'admin:index' %}" class="btn btn-main rounded-pill py-9 px-20"><i class="ph ph-gear-six me-1"></i> Django Admin Panel</a>
+            <a href="{% url 'admin:movies_sitesetting_changelist' %}" class="btn btn-outline-main rounded-pill py-9 px-20"><i class="ph ph-sliders me-1"></i> Site Settings &amp; B2 Keys</a>
+            <a href="{% url 'admin:movies_category_changelist' %}" class="btn btn-outline-main rounded-pill py-9 px-20"><i class="ph ph-tag me-1"></i> Categories</a>
+            <a href="{% url 'admin:movies_movie_changelist' %}" class="btn btn-outline-main rounded-pill py-9 px-20"><i class="ph ph-video-camera me-1"></i> All Videos</a>
+        </div>
+    </div>
+</div>
+{% endblock content %}

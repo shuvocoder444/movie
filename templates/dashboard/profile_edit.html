@@ -1,0 +1,107 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+{% block title %}Edit Profile{% endblock %}
+
+{% block content %}
+<div class="breadcrumb mb-24">
+    <ul class="flex-align gap-4">
+        <li><a href="{% url 'user_dashboard' %}" class="text-gray-200 fw-normal text-15 hover-text-main-600">Dashboard</a></li>
+        <li><span class="text-gray-500 fw-normal d-flex"><i class="ph ph-caret-right"></i></span></li>
+        <li><span class="text-main-600 fw-normal text-15">Edit Profile</span></li>
+    </ul>
+</div>
+
+<div class="card overflow-hidden mb-24">
+    <div class="card-body p-0">
+        <div class="position-relative" style="height: 170px; background: linear-gradient(120deg, #4f46e5, #9333ea);"></div>
+        <div class="setting-profile px-24">
+            <div class="d-flex align-items-end flex-wrap gap-24" style="margin-top: -60px;">
+                <img src="{{ profile.avatar_url }}" alt="{{ profile.display_name }}" class="w-120 h-120 rounded-circle border border-white object-fit-cover bg-white">
+                <div class="pb-8">
+                    <h4 class="mb-8">{{ profile.display_name }}</h4>
+                    <div class="setting-profile__infos flex-align flex-wrap gap-16">
+                        <div class="flex-align gap-6">
+                            <span class="text-gray-600 d-flex text-lg"><i class="ph ph-swatches"></i></span>
+                            <span class="text-gray-600 d-flex text-15">{{ profile.headline|default:"Your headline" }}</span>
+                        </div>
+                        <div class="flex-align gap-6">
+                            <span class="text-gray-600 d-flex text-lg"><i class="ph ph-map-pin"></i></span>
+                            <span class="text-gray-600 d-flex text-15">{{ profile.city|default:"City" }}{% if profile.city and profile.country %}, {% endif %}{{ profile.country|default:"Country" }}</span>
+                        </div>
+                        <div class="flex-align gap-6">
+                            <span class="text-gray-600 d-flex text-lg"><i class="ph ph-envelope-simple"></i></span>
+                            <span class="text-gray-600 d-flex text-15">{{ profile.email|default:request.user.email }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header border-bottom">
+        <h4 class="mb-4">Profile Details</h4>
+        <p class="text-gray-600 text-15 mb-0">Update your personal information and password.</p>
+    </div>
+    <div class="card-body">
+        <form method="post" action="{% url 'profile_edit' %}" novalidate>
+            {% csrf_token %}
+            <div class="row gy-4">
+                <div class="col-md-6">
+                    <label for="full_name" class="form-label mb-8 h6">Full Name</label>
+                    <input type="text" class="form-control py-11" id="full_name" name="full_name" value="{{ form_data.full_name|default:profile.full_name }}" placeholder="Enter your full name">
+                </div>
+                <div class="col-md-6">
+                    <label for="nickname" class="form-label mb-8 h6">Username / Nickname</label>
+                    <input type="text" class="form-control py-11" id="nickname" name="nickname" value="{{ form_data.nickname|default:profile.nickname }}" placeholder="Enter a username">
+                </div>
+                <div class="col-md-6">
+                    <label for="email" class="form-label mb-8 h6">Email Address</label>
+                    <input type="email" class="form-control py-11" id="email" name="email" value="{{ form_data.email|default:profile.email|default:request.user.email }}" placeholder="Enter your email">
+                </div>
+                <div class="col-md-6">
+                    <label for="headline" class="form-label mb-8 h6">Headline / Role</label>
+                    <input type="text" class="form-control py-11" id="headline" name="headline" value="{{ form_data.headline|default:profile.headline }}" placeholder="e.g. Music Video Director">
+                </div>
+                <div class="col-md-6">
+                    <label for="country" class="form-label mb-8 h6">Country</label>
+                    <input type="text" class="form-control py-11" id="country" name="country" value="{{ form_data.country|default:profile.country }}" placeholder="Enter your country">
+                </div>
+                <div class="col-md-6">
+                    <label for="city" class="form-label mb-8 h6">City</label>
+                    <input type="text" class="form-control py-11" id="city" name="city" value="{{ form_data.city|default:profile.city }}" placeholder="Enter your city">
+                </div>
+                <div class="col-12">
+                    <label for="description" class="form-label mb-8 h6">About / Bio</label>
+                    <textarea class="form-control" id="description" name="description" rows="5" placeholder="Tell people about yourself...">{{ form_data.description|default:profile.description }}</textarea>
+                </div>
+
+                <div class="col-12">
+                    <h5 class="mt-16 mb-4">Change Password <span class="text-gray-400 text-14 fw-normal">(optional)</span></h5>
+                    <p class="text-gray-500 text-14 mb-16">Leave these fields empty if you do not want to change your password.</p>
+                </div>
+                <div class="col-md-4">
+                    <label for="current_password" class="form-label mb-8 h6">Current Password</label>
+                    <input type="password" class="form-control py-11" id="current_password" name="current_password" autocomplete="current-password" placeholder="Current password">
+                </div>
+                <div class="col-md-4">
+                    <label for="new_password" class="form-label mb-8 h6">New Password</label>
+                    <input type="password" class="form-control py-11" id="new_password" name="new_password" autocomplete="new-password" placeholder="New password">
+                </div>
+                <div class="col-md-4">
+                    <label for="confirm_password" class="form-label mb-8 h6">Confirm New Password</label>
+                    <input type="password" class="form-control py-11" id="confirm_password" name="confirm_password" autocomplete="new-password" placeholder="Confirm new password">
+                </div>
+
+                <div class="col-12">
+                    <div class="flex-align justify-content-end gap-8">
+                        <a href="{% url 'user_dashboard' %}" class="btn btn-outline-main bg-main-100 border-main-100 text-main-600 rounded-pill py-9">Cancel</a>
+                        <button type="submit" class="btn btn-main rounded-pill py-9">Save Changes</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock content %}

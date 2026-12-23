@@ -1,0 +1,174 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+{% block title %}My Dashboard{% endblock %}
+
+{% block content %}
+<div class="breadcrumb mb-24">
+    <ul class="flex-align gap-4">
+        <li><a href="{% url 'user_dashboard' %}" class="text-gray-200 fw-normal text-15 hover-text-main-600">Home</a></li>
+        <li><span class="text-gray-500 fw-normal d-flex"><i class="ph ph-caret-right"></i></span></li>
+        <li><span class="text-main-600 fw-normal text-15">Dashboard</span></li>
+    </ul>
+</div>
+
+<!-- Greeting Start -->
+<div class="card mb-24">
+    <div class="card-body">
+        <div class="flex-between flex-wrap gap-16">
+            <div class="flex-align gap-16">
+                <img src="{{ profile.avatar_url }}" alt="{{ profile.display_name }}" class="w-64 h-64 rounded-circle object-fit-cover border border-gray-100">
+                <div>
+                    <h4 class="mb-4">Welcome back, {{ profile.display_name }}!</h4>
+                    <p class="text-gray-500 text-15 mb-0">
+                        {% if profile.headline %}{{ profile.headline }}{% else %}Manage your profile and videos from one place.{% endif %}
+                    </p>
+                </div>
+            </div>
+            <div class="flex-align gap-8 flex-wrap">
+                <a href="{% url 'profile_edit' %}" class="btn btn-outline-main rounded-pill py-9 px-20">
+                    <i class="ph ph-user-circle-gear me-1"></i> Edit Profile
+                </a>
+                <a href="{% url 'video_upload' %}" class="btn btn-main rounded-pill py-9 px-20">
+                    <i class="ph ph-cloud-arrow-up me-1"></i> Upload Video
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Greeting End -->
+
+<!-- Widgets Start -->
+<div class="row gy-4 mb-24">
+    <div class="col-xxl-3 col-sm-6">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="mb-2">{{ total_videos }}</h4>
+                <span class="text-gray-600">My Videos</span>
+                <div class="flex-between gap-8 mt-16">
+                    <span class="flex-shrink-0 w-48 h-48 flex-center rounded-circle bg-main-600 text-white text-2xl"><i class="ph-fill ph-video-camera"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xxl-3 col-sm-6">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="mb-2">{{ total_views }}</h4>
+                <span class="text-gray-600">Total Views</span>
+                <div class="flex-between gap-8 mt-16">
+                    <span class="flex-shrink-0 w-48 h-48 flex-center rounded-circle bg-success-600 text-white text-2xl"><i class="ph-fill ph-eye"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xxl-3 col-sm-6">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="mb-2">{{ b2_videos }}</h4>
+                <span class="text-gray-600">Stored on Backblaze B2</span>
+                <div class="flex-between gap-8 mt-16">
+                    <span class="flex-shrink-0 w-48 h-48 flex-center rounded-circle bg-info-600 text-white text-2xl"><i class="ph-fill ph-cloud-check"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xxl-3 col-sm-6">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="mb-2">{{ approved_videos }} / {{ pending_videos }}</h4>
+                <span class="text-gray-600">Approved / Pending</span>
+                <div class="flex-between gap-8 mt-16">
+                    <span class="flex-shrink-0 w-48 h-48 flex-center rounded-circle bg-warning-600 text-white text-2xl"><i class="ph-fill ph-check-circle"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Widgets End -->
+
+<!-- My Videos Start -->
+<div class="card overflow-hidden">
+    <div class="card-header border-bottom border-gray-100 flex-between flex-wrap gap-8">
+        <h5 class="mb-0">My Videos</h5>
+        <a href="{% url 'video_upload' %}" class="btn btn-main rounded-pill py-6 px-16 text-sm">
+            <i class="ph ph-plus me-1"></i> New Upload
+        </a>
+    </div>
+    <div class="card-body p-0 overflow-x-auto">
+        {% if my_videos %}
+        <table class="table table-striped mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th class="h6 text-gray-300">Video</th>
+                    <th class="h6 text-gray-300">Category</th>
+                    <th class="h6 text-gray-300">Storage</th>
+                    <th class="h6 text-gray-300">Status</th>
+                    <th class="h6 text-gray-300">Views</th>
+                    <th class="h6 text-gray-300">Uploaded</th>
+                    <th class="h6 text-gray-300">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for movie in my_videos %}
+                <tr>
+                    <td>
+                        <div class="flex-align gap-10">
+                            <img src="{{ movie.get_thumbnail_url }}" alt="{{ movie.title }}" class="w-64 h-40 rounded-8 object-fit-cover flex-shrink-0" onerror="this.style.visibility='hidden'">
+                            <div>
+                                <a href="{{ movie.get_absolute_url }}" class="h6 mb-0 fw-medium text-gray-300 hover-text-main-600 d-block" style="max-width: 260px;">{{ movie.title|truncatechars:48 }}</a>
+                                <span class="text-13 text-gray-500">{{ movie.formatted_duration }}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="h6 mb-0 fw-medium text-gray-300">{{ movie.category_name|default:"—" }}</span></td>
+                    <td>
+                        {% if movie.has_b2_video %}
+                        <span class="text-13 py-2 px-8 bg-info-50 text-info-600 d-inline-flex align-items-center gap-6 rounded-pill">
+                            <i class="ph ph-cloud-check"></i> B2
+                        </span>
+                        {% else %}
+                        <span class="text-13 py-2 px-8 bg-gray-50 text-gray-600 d-inline-flex align-items-center gap-6 rounded-pill">Local</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if movie.status == "approved" %}
+                        <span class="text-13 py-2 px-8 bg-success-50 text-success-600 d-inline-flex align-items-center gap-6 rounded-pill">
+                            <span class="w-6 h-6 bg-success-600 rounded-circle flex-shrink-0"></span> Approved
+                        </span>
+                        {% elif movie.status == "pending" %}
+                        <span class="text-13 py-2 px-8 bg-warning-50 text-warning-600 d-inline-flex align-items-center gap-6 rounded-pill">
+                            <span class="w-6 h-6 bg-warning-600 rounded-circle flex-shrink-0"></span> Pending
+                        </span>
+                        {% else %}
+                        <span class="text-13 py-2 px-8 bg-gray-50 text-gray-600 d-inline-flex align-items-center gap-6 rounded-pill">{{ movie.status|default:"—"|capfirst }}</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="h6 mb-0 fw-medium text-gray-300">{{ movie.views }}</span></td>
+                    <td><span class="text-13 text-gray-500">{{ movie.created_at|date:"M d, Y"|default:"—" }}</span></td>
+                    <td>
+                        <div class="flex-align gap-8">
+                            <a href="{{ movie.get_absolute_url }}" class="bg-main-50 text-main-600 py-2 px-12 rounded-pill hover-bg-main-600 hover-text-white text-13">View</a>
+                            <form method="post" action="{% url 'video_delete' movie.id %}" onsubmit="return confirm('Delete this video permanently? This also removes it from Backblaze B2.');" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="bg-danger-50 text-danger-600 py-2 px-12 rounded-pill hover-bg-danger-600 hover-text-white text-13 border-0">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="p-32 text-center">
+            <span class="w-72 h-72 rounded-circle bg-main-50 text-main-600 flex-center mx-auto mb-16" style="font-size: 32px;">
+                <i class="ph ph-video-camera"></i>
+            </span>
+            <h5 class="mb-8">No videos yet</h5>
+            <p class="text-gray-500 text-15 mb-16">Upload your first video. It will be stored securely on Backblaze B2.</p>
+            <a href="{% url 'video_upload' %}" class="btn btn-main rounded-pill py-9 px-24">Upload Video</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+<!-- My Videos End -->
+{% endblock content %}

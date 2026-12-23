@@ -13,6 +13,14 @@ from .views import (
     UserLogoutView,
     GoogleLoginView,
 )
+from .dashboard_views import (
+    UserDashboardView,
+    ProfileEditView,
+    VideoUploadView,
+    VideoDeleteView,
+    AdminDashboardView,
+    AdminVideoActionView,
+)
 
 urlpatterns = [
     path("", MovieLandingView.as_view(), name="movie_landing"),
@@ -31,5 +39,13 @@ urlpatterns = [
     path("logout/", UserLogoutView.as_view(), name="user_logout"),
     path("auth/google/", GoogleLoginView.as_view(), name="google_login"),
     path("auth/google/callback/", GoogleLoginView.as_view(), name="google_callback"),
+
+    # Edmate Dashboard
+    path("dashboard/", UserDashboardView.as_view(), name="user_dashboard"),
+    path("dashboard/profile/", ProfileEditView.as_view(), name="profile_edit"),
+    path("dashboard/upload/", VideoUploadView.as_view(), name="video_upload"),
+    path("dashboard/videos/<int:pk>/delete/", VideoDeleteView.as_view(), name="video_delete"),
+    path("dashboard/admin/", AdminDashboardView.as_view(), name="admin_dashboard"),
+    path("dashboard/admin/videos/<int:pk>/action/", AdminVideoActionView.as_view(), name="admin_video_action"),
 ]
 

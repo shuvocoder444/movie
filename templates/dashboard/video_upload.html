@@ -1,0 +1,184 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+{% block title %}Upload Video{% endblock %}
+
+{% block content %}
+<div class="breadcrumb mb-24">
+    <ul class="flex-align gap-4">
+        <li><a href="{% url 'user_dashboard' %}" class="text-gray-200 fw-normal text-15 hover-text-main-600">Dashboard</a></li>
+        <li><span class="text-gray-500 fw-normal d-flex"><i class="ph ph-caret-right"></i></span></li>
+        <li><span class="text-main-600 fw-normal text-15">Upload Video</span></li>
+    </ul>
+</div>
+
+<div class="row gy-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header border-bottom border-gray-100 flex-align gap-8">
+                <h5 class="mb-0">Upload a New Video</h5>
+                <button type="button" class="text-main-600 text-md d-flex" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="The video file is uploaded to your Backblaze B2 bucket and streamed from there.">
+                    <i class="ph-fill ph-question"></i>
+                </button>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'video_upload' %}" enctype="multipart/form-data" id="videoUploadForm" novalidate>
+                    {% csrf_token %}
+                    <div class="row gy-4">
+                        <div class="col-12">
+                            <label for="title" class="form-label mb-8 h6">Video Title <span class="text-danger-600">*</span></label>
+                            <input type="text" class="form-control py-11" id="title" name="title" maxlength="255" value="{{ form_data.title }}" placeholder="Enter a title for your video" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="category" class="form-label mb-8 h6">Category</label>
+                            <select class="form-select py-11" id="category" name="category">
+                                <option value="">— Select a category —</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}" {% if form_data.category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="category_name" class="form-label mb-8 h6">Or New Category</label>
+                            <input type="text" class="form-control py-11" id="category_name" name="category_name" value="{{ form_data.category_name }}" placeholder="Type a new category (optional)">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="tags" class="form-label mb-8 h6">Tags</label>
+                            <input type="text" class="form-control py-11" id="tags" name="tags" value="{{ form_data.tags }}" placeholder="music, indie, live (comma separated)">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="duration" class="form-label mb-8 h6">Duration <span class="text-gray-400 fw-normal">(seconds, optional)</span></label>
+                            <input type="number" min="0" class="form-control py-11" id="duration" name="duration" value="{{ form_data.duration }}" placeholder="e.g. 215">
+                        </div>
+
+                        <div class="col-12">
+                            <label for="description" class="form-label mb-8 h6">Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="4" placeholder="Describe your video...">{{ form_data.description }}</textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="video" class="form-label mb-8 h6">Video File <span class="text-danger-600">*</span></label>
+                            <div class="upload-card-item p-16 rounded-12 bg-main-50">
+                                <div class="flex-align gap-10 flex-wrap">
+                                    <span class="w-36 h-36 text-lg rounded-circle bg-white flex-center text-main-600 flex-shrink-0">
+                                        <i class="ph-fill ph-video-camera"></i>
+                                    </span>
+                                    <div>
+                                        <p class="text-15 text-gray-500 mb-0">
+                                            Drag &amp; drop your video here, or
+                                            <label for="video" class="text-main-600 cursor-pointer text-decoration-underline">Browse</label>
+                                        </p>
+                                        <p class="text-13 text-gray-600 mb-0">MP4 or M4V format (maximum 5 GB per file)</p>
+                                        <span class="show-uploaded-video-name d-none text-main-600 text-13 fw-medium" id="uploaded-video-name"></span>
+                                    </div>
+                                </div>
+                                <input type="file" id="video" name="video" accept=".mp4,.m4v,video/mp4,video/x-m4v" class="form-control mt-12" required>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="thumbnail" class="form-label mb-8 h6">Thumbnail / Poster <span class="text-gray-400 fw-normal">(optional)</span></label>
+                            <input type="file" id="thumbnail" name="thumbnail" accept=".jpg,.jpeg,.png,.webp,.gif,image/*" class="form-control py-11">
+                            <p class="text-13 text-gray-500 mt-6 mb-0">JPG, PNG, WEBP or GIF. It is converted to JPEG and stored on Backblaze B2 as <code>&lt;video_id&gt;.jpg</code>.</p>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="flex-align justify-content-end gap-8">
+                                <a href="{% url 'user_dashboard' %}" class="btn btn-outline-main bg-main-100 border-main-100 text-main-600 rounded-pill py-9">Cancel</a>
+                                <button type="submit" id="uploadSubmitBtn" class="btn btn-main rounded-pill py-9">
+                                    <i class="ph ph-cloud-arrow-up me-1"></i> <span id="uploadBtnText">Upload to Backblaze B2</span>
+                                </button>
+                            </div>
+                            <p class="text-13 text-gray-500 mt-12 mb-0 d-none" id="uploadingNote">
+                                <i class="ph ph-spinner-gap me-1"></i> Uploading your video to Backblaze B2. Large files can take a few minutes. Please keep this page open.
+                            </p>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card mb-24">
+            <div class="card-header border-bottom border-gray-100">
+                <h5 class="mb-0">How It Works</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0 d-flex flex-column gap-16">
+                    <li class="flex-align align-items-start gap-10">
+                        <span class="w-32 h-32 rounded-circle bg-main-100 text-main-600 flex-center flex-shrink-0"><i class="ph ph-number-one"></i></span>
+                        <span class="text-15 text-gray-600">Fill in the video details and choose your MP4 file.</span>
+                    </li>
+                    <li class="flex-align align-items-start gap-10">
+                        <span class="w-32 h-32 rounded-circle bg-main-100 text-main-600 flex-center flex-shrink-0"><i class="ph ph-number-two"></i></span>
+                        <span class="text-15 text-gray-600">The file uploads directly to the Backblaze B2 bucket configured in Site Settings.</span>
+                    </li>
+                    <li class="flex-align align-items-start gap-10">
+                        <span class="w-32 h-32 rounded-circle bg-main-100 text-main-600 flex-center flex-shrink-0"><i class="ph ph-number-three"></i></span>
+                        <span class="text-15 text-gray-600">The video is saved in the database and becomes playable on the site.</span>
+                    </li>
+                </ul>
+                <div class="alert alert-info rounded-12 mt-20 mb-0 text-13">
+                    <strong>Note:</strong> Only MP4/M4V files can be streamed. The file is stored as <code>&lt;video_id&gt;.mp4</code> so the player can find it.
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header border-bottom border-gray-100">
+                <h5 class="mb-0">Recent Uploads</h5>
+            </div>
+            <div class="card-body">
+                {% if my_videos %}
+                <div class="d-flex flex-column gap-16">
+                    {% for movie in my_videos %}
+                    <div class="flex-align gap-10">
+                        <img src="{{ movie.get_thumbnail_url }}" alt="{{ movie.title }}" class="w-56 h-36 rounded-8 object-fit-cover flex-shrink-0" onerror="this.style.visibility='hidden'">
+                        <div class="overflow-hidden">
+                            <a href="{{ movie.get_absolute_url }}" class="text-15 fw-medium text-gray-300 hover-text-main-600 d-block text-truncate">{{ movie.title }}</a>
+                            <span class="text-13 text-gray-500">{{ movie.created_at|date:"M d, Y"|default:"—" }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-gray-500 text-15 mb-0">You have not uploaded any videos yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}
+
+{% block page_js %}
+<script>
+(function () {
+    var videoInput = document.getElementById('video');
+    var uploadedName = document.getElementById('uploaded-video-name');
+    if (videoInput) {
+        videoInput.addEventListener('change', function (event) {
+            var files = event.target.files;
+            if (files && files.length > 0) {
+                uploadedName.textContent = files[0].name + ' (' + (files[0].size / (1024 * 1024)).toFixed(2) + ' MB)';
+                uploadedName.classList.remove('d-none');
+            } else {
+                uploadedName.textContent = '';
+                uploadedName.classList.add('d-none');
+            }
+        });
+    }
+
+    var form = document.getElementById('videoUploadForm');
+    if (form) {
+        form.addEventListener('submit', function () {
+            var btn = document.getElementById('uploadSubmitBtn');
+            document.getElementById('uploadBtnText').textContent = 'Uploading...';
+            document.getElementById('uploadingNote').classList.remove('d-none');
+            setTimeout(function () { btn.disabled = true; }, 0);
+        });
+    }
+})();
+</script>
+{% endblock page_js %}
