@@ -437,25 +437,28 @@ class UserRegisterView(BaseMovieView, View):
             messages.error(request, "An account with this email already exists.")
             return render(request, "movies/register.html", context)
 
-        # Create Django User
-        user = User.objects.create_user(
-            username=username,
-            email=email,
-            password=password,
-            first_name=full_name[:150] or username,
-        )
+        from django.db import transaction
 
-        # Find next available Profile ID
-        max_id = Profile.objects.order_by("-id").values_list("id", flat=True).first() or 0
-        profile = Profile.objects.create(
-            id=max_id + 1,
-            user=user,
-            nickname=username,
-            email=email,
-            full_name=full_name or username,
-        )
+        with transaction.atomic():
+            # Create Django User
+            user = User.objects.create_user(
+                username=username,
+                email=email,
+                password=password,
+                first_name=full_name[:150] or username,
+            )
 
-        login(request, user)
+            # Find next available Profile ID
+            max_id = Profile.objects.order_by("-id").values_list("id", flat=True).first() or 0
+            Profile.objects.create(
+                id=max_id + 1,
+                user=user,
+                nickname=username,
+                email=email,
+                full_name=full_name or username,
+            )
+
+        login(request, user, backend="apps.movies.auth_backend.IndiMusicAuthBackend")
         messages.success(request, f"Welcome to IndiMusic TV, {user.first_name or user.username}! Your account has been created.")
         return redirect("movie_landing")
 

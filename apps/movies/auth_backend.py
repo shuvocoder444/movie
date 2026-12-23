@@ -20,57 +20,65 @@ class IndiMusicAuthBackend(BaseBackend):
             return None
 
         # 1. Try standard Django User authentication first
-        django_user = User.objects.filter(
+        for django_user in User.objects.filter(
             Q(username__iexact=username) | Q(email__iexact=username)
-        ).first()
+        ):
+            if django_user.is_active and django_user.check_password(password):
+                return django_user
 
-        if django_user and django_user.check_password(password):
-            return django_user
-
-        # 2. Try legacy Profile from imported database
-        profile = Profile.objects.filter(
+        # 2. Try legacy Profile from imported database (iterate all matches in case of duplicate emails)
+        profiles = Profile.objects.filter(
             Q(nickname__iexact=username) | Q(email__iexact=username)
-        ).first()
+        ).select_related("user")
 
-        if not profile or not profile.password_hash:
-            return None
+        for profile in profiles:
+            # If already linked to a Django user whose nickname differed (e.g. spaces sanitized), check Django password
+            if profile.user and profile.user.is_active and profile.user.check_password(password):
+                return profile.user
 
-        # Verify password using Dolphin 7 hash methods
-        if self._verify_dolphin_password(password, profile.password_hash, profile.salt):
-            # Password matched! Upgrade/link to Django User
-            user = profile.user
-            if not user:
-                # Check if a User with matching username or email already exists
-                user = User.objects.filter(
-                    Q(username__iexact=profile.nickname) | Q(email__iexact=profile.email)
-                ).first()
+            if not profile.password_hash:
+                continue
 
-            if not user:
-                # Sanitize nickname for Django username constraints
-                clean_uname = re.sub(r'[^a-zA-Z0-9_@+.-]', '_', profile.nickname or f"user_{profile.id}")[:150]
-                # Avoid duplicate username collision
-                base_uname = clean_uname
-                counter = 1
-                while User.objects.filter(username__iexact=clean_uname).exists():
-                    clean_uname = f"{base_uname}_{counter}"[:150]
-                    counter += 1
+            # Verify password using Dolphin 7 / legacy hash methods
+            if self._verify_dolphin_password(password, profile.password_hash, profile.salt):
+                # Password matched! Upgrade/link to Django User
+                user = profile.user
+                if not user:
+                    # Check if an unlinked User with matching username or email already exists
+                    user = User.objects.filter(
+                        Q(username__iexact=profile.nickname) | (Q(email__iexact=profile.email) if profile.email else Q(pk__isnull=True))
+                    ).filter(profile__isnull=True).first()
 
-                user = User.objects.create(
-                    username=clean_uname,
-                    email=profile.email or "",
-                    first_name=(profile.full_name or profile.nickname)[:150],
-                )
+                if not user:
+                    # Sanitize nickname for Django username constraints
+                    clean_uname = re.sub(r'[^a-zA-Z0-9_@+.-]', '_', profile.nickname or f"user_{profile.id}")[:150]
+                    if not clean_uname:
+                        clean_uname = f"user_{profile.id}"
+                    # Avoid duplicate username collision
+                    base_uname = clean_uname
+                    counter = 1
+                    while User.objects.filter(username__iexact=clean_uname).exists():
+                        suffix = f"_{counter}"
+                        clean_uname = f"{base_uname[:150 - len(suffix)]}{suffix}"
+                        counter += 1
 
-            # Update password to Django PBKDF2 standard
-            user.set_password(password)
-            user.is_active = True
-            user.save()
+                    user = User.objects.create(
+                        username=clean_uname,
+                        email=profile.email or "",
+                        first_name=(profile.full_name or profile.nickname)[:150],
+                    )
 
-            # Link Profile to User
-            profile.user = user
-            profile.save(update_fields=["user"])
+                # Update password to Django PBKDF2 standard
+                user.set_password(password)
+                user.is_active = True
+                user.save()
 
-            return user
+                # Link Profile to User
+                if profile.user_id != user.id:
+                    profile.user = user
+                    profile.save(update_fields=["user"])
+
+                return user
 
         return None
 
@@ -78,33 +86,26 @@ class IndiMusicAuthBackend(BaseBackend):
         stored = stored_hash.lower().strip()
         salt = salt or ""
 
-        # Method 1: sha1(password + salt)
-        cand1 = hashlib.sha1((password + salt).encode('utf-8')).hexdigest()
-        if cand1 == stored:
-            return True
-
-        # Method 2: sha1(md5(password) + salt)
         pwd_md5 = hashlib.md5(password.encode('utf-8')).hexdigest()
-        cand2 = hashlib.sha1((pwd_md5 + salt).encode('utf-8')).hexdigest()
-        if cand2 == stored:
-            return True
 
-        # Method 3: sha1(salt + password)
-        cand3 = hashlib.sha1((salt + password).encode('utf-8')).hexdigest()
-        if cand3 == stored:
-            return True
-
-        # Method 4: Plain sha1(password)
-        cand4 = hashlib.sha1(password.encode('utf-8')).hexdigest()
-        if cand4 == stored:
-            return True
-
-        # Method 5: Plain md5(password)
-        cand5 = hashlib.md5(password.encode('utf-8')).hexdigest()
-        if cand5 == stored:
-            return True
-
-        return False
+        candidates = (
+            # Method 1: sha1(password + salt)
+            hashlib.sha1((password + salt).encode('utf-8')).hexdigest(),
+            # Method 2: sha1(md5(password) + salt) - Standard BoonEx Dolphin 7
+            hashlib.sha1((pwd_md5 + salt).encode('utf-8')).hexdigest(),
+            # Method 3: sha1(salt + password)
+            hashlib.sha1((salt + password).encode('utf-8')).hexdigest(),
+            # Method 4: sha1(salt + md5(password))
+            hashlib.sha1((salt + pwd_md5).encode('utf-8')).hexdigest(),
+            # Method 5: Plain sha1(password)
+            hashlib.sha1(password.encode('utf-8')).hexdigest(),
+            # Method 6: Plain md5(password) - BoonEx Dolphin 6 / legacy
+            pwd_md5,
+            # Method 7: md5(md5(password) + salt) & md5(password + salt)
+            hashlib.md5((pwd_md5 + salt).encode('utf-8')).hexdigest(),
+            hashlib.md5((password + salt).encode('utf-8')).hexdigest(),
+        )
+        return stored in candidates
 
     def get_user(self, user_id):
         try:

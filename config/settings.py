@@ -210,4 +210,13 @@ GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
 # Referrer Policy for cross-origin embedded media (YouTube, Vimeo, B2)
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
+# Trusted Origins & Proxy SSL for HTTPS Login / Register / Admin
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CSRF_TRUSTED_ORIGINS = [
+    "https://indimusic.tv",
+    "https://www.indimusic.tv",
+    "http://indimusic.tv",
+    "http://www.indimusic.tv",
+]
+
 
