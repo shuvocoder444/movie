@@ -15,7 +15,7 @@ from .models import Movie, Category, Profile, MovieComment, BlogPost, SiteSettin
 
 
 class BaseMovieView:
-    """Helper mixin to initialize Vuexy template layout."""
+    """Helper mixin to initialize IndiMusic TV template layout."""
     def get_layout_context(self, request, context=None):
         if context is None:
             context = {}
@@ -52,22 +52,35 @@ class MovieLandingView(BaseMovieView, View):
     def get(self, request):
         context = self.get_layout_context(request)
 
-        # 1. Hero Featured Movies (Playable videos)
+        # 1. Hero Featured Movies (Playable videos with real artist titles)
         hero_movies = (
             Movie.objects.filter(has_video=True)
+            .exclude(title__startswith="IndiMusic Premiere")
             .order_by("-views", "-rating")[:6]
         )
         if not hero_movies.exists():
-            hero_movies = Movie.objects.filter(has_video=True)[:6]
+            hero_movies = Movie.objects.filter(has_video=True).exclude(title__startswith="IndiMusic Premiere")[:6]
 
         # 2. Trending Movies (Highest Views with valid video)
-        trending_movies = Movie.objects.filter(has_video=True).order_by("-views")[:12]
+        trending_movies = (
+            Movie.objects.filter(has_video=True)
+            .exclude(title__startswith="IndiMusic Premiere")
+            .order_by("-views")[:12]
+        )
 
         # 3. Top Rated Movies
-        top_rated_movies = Movie.objects.filter(has_video=True, rating__gte=4.0).order_by("-rating", "-views")[:12]
+        top_rated_movies = (
+            Movie.objects.filter(has_video=True, rating__gte=4.0)
+            .exclude(title__startswith="IndiMusic Premiere")
+            .order_by("-rating", "-views")[:12]
+        )
 
-        # 4. Latest Added Movies (Playable)
-        latest_movies = Movie.objects.filter(has_video=True, created_at__isnull=False).order_by("-created_at")[:12]
+        # 4. Latest Added Movies (Playable, Real titles)
+        latest_movies = (
+            Movie.objects.filter(has_video=True, created_at__isnull=False)
+            .exclude(title__startswith="IndiMusic Premiere")
+            .order_by("-created_at")[:12]
+        )
 
         # 5. Categories with counts
         top_categories = (
@@ -117,7 +130,7 @@ class MovieCatalogView(BaseMovieView, View):
         sort_by = request.GET.get("sort", "views")
         min_rating = request.GET.get("rating", "")
 
-        movies = Movie.objects.filter(has_video=True)
+        movies = Movie.objects.filter(has_video=True).exclude(title__startswith="IndiMusic Premiere")
 
         if query:
             movies = movies.filter(

@@ -10,7 +10,7 @@
 
       <!-- Register Card -->
       <div class="card shadow-lg p-4 p-md-5" style="border-radius: 18px;">
-        
+
         <!-- Logo & Header -->
         <div class="text-center mb-4">
           <a href="{% url 'movie_landing' %}" class="d-inline-block mb-3">
@@ -55,15 +55,15 @@
               <label for="username" class="form-label fw-semibold small">Username <span class="text-danger">*</span></label>
               <div class="input-group">
                 <span class="input-group-text"><i class="ti ti-at"></i></span>
-                <input 
-                  type="text" 
-                  class="form-control" 
-                  id="username" 
-                  name="username" 
-                  value="{{ username|default:'' }}" 
-                  placeholder="e.g. john_doe" 
-                  required 
-                  autofocus 
+                <input
+                   type="text"
+                  class="form-control"
+                  id="username"
+                  name="username"
+                  value="{{ username|default:'' }}"
+                  placeholder="e.g. john_doe"
+                  required
+                  autofocus
                 />
               </div>
             </div>
@@ -72,13 +72,13 @@
               <label for="full_name" class="form-label fw-semibold small">Full Name</label>
               <div class="input-group">
                 <span class="input-group-text"><i class="ti ti-user"></i></span>
-                <input 
-                  type="text" 
-                  class="form-control" 
-                  id="full_name" 
-                  name="full_name" 
-                  value="{{ full_name|default:'' }}" 
-                  placeholder="e.g. John Doe" 
+                <input
+                  type="text"
+                  class="form-control"
+                  id="full_name"
+                  name="full_name"
+                  value="{{ full_name|default:'' }}"
+                  placeholder="e.g. John Doe"
                 />
               </div>
             </div>
@@ -88,14 +88,14 @@
             <label for="email" class="form-label fw-semibold small">Email Address <span class="text-danger">*</span></label>
             <div class="input-group">
               <span class="input-group-text"><i class="ti ti-mail"></i></span>
-              <input 
-                type="email" 
-                class="form-control" 
-                id="email" 
-                name="email" 
-                value="{{ email|default:'' }}" 
-                placeholder="name@example.com" 
-                required 
+              <input
+                type="email"
+                class="form-control"
+                id="email"
+                name="email"
+                value="{{ email|default:'' }}"
+                placeholder="name@example.com"
+                required
               />
             </div>
           </div>
@@ -105,14 +105,14 @@
               <label for="password" class="form-label fw-semibold small">Password <span class="text-danger">*</span></label>
               <div class="input-group">
                 <span class="input-group-text"><i class="ti ti-lock"></i></span>
-                <input 
-                  type="password" 
-                  class="form-control" 
-                  id="password" 
-                  name="password" 
-                  placeholder="At least 6 chars" 
+                <input
+                  type="password"
+                  class="form-control"
+                  id="password"
+                  name="password"
+                  placeholder="At least 6 chars"
                   minlength="6"
-                  required 
+                  required
                 />
               </div>
             </div>
@@ -121,14 +121,14 @@
               <label for="confirm_password" class="form-label fw-semibold small">Confirm <span class="text-danger">*</span></label>
               <div class="input-group">
                 <span class="input-group-text"><i class="ti ti-shield-lock"></i></span>
-                <input 
-                  type="password" 
-                  class="form-control" 
-                  id="confirm_password" 
-                  name="confirm_password" 
-                  placeholder="Re-enter password" 
+                <input
+                  type="password"
+                  class="form-control"
+                  id="confirm_password"
+                  name="confirm_password"
+                  placeholder="Re-enter password"
                   minlength="6"
-                  required 
+                  required
                 />
               </div>
             </div>
